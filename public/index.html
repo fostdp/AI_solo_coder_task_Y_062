@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>磁性材料畴结构模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>磁性材料畴结构模拟器</h1>
+            <p>基于伊辛模型的铁磁材料微观磁畴演化模拟</p>
+            <p style="margin-top: 10px;">
+                <a href="test-runner.html" style="color: #00d4ff; text-decoration: underline;">🧪 点击运行自动化测试套件</a>
+            </p>
+        </header>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <h2>参数控制</h2>
+                
+                <div class="control-group">
+                    <label>外加磁场强度: <span id="fieldValue">0</span></label>
+                    <input type="range" id="magneticField" min="-5" max="5" step="0.1" value="0">
+                </div>
+
+                <div class="control-group">
+                    <label>温度: <span id="tempValue">2.0</span></label>
+                    <input type="range" id="temperature" min="0.1" max="5" step="0.1" value="2.0">
+                </div>
+
+                <div class="control-group">
+                    <label>材料各向异性: <span id="anisValue">0.5</span></label>
+                    <input type="range" id="anisotropy" min="0" max="2" step="0.1" value="0.5">
+                </div>
+
+                <div class="control-group">
+                    <label>模拟速度: <span id="speedValue">50</span></label>
+                    <input type="range" id="simSpeed" min="1" max="100" step="1" value="50">
+                </div>
+
+                <div class="button-group">
+                    <button id="startBtn" class="btn btn-primary">开始模拟</button>
+                    <button id="pauseBtn" class="btn btn-secondary">暂停</button>
+                    <button id="resetBtn" class="btn btn-warning">重置</button>
+                </div>
+
+                <div class="stats">
+                    <h3>实时状态</h3>
+                    <p>磁化强度: <span id="magnetization">0.00</span></p>
+                    <p>总能量: <span id="energy">0.00</span></p>
+                    <p>迭代步数: <span id="steps">0</span></p>
+                </div>
+
+                <div class="snapshot-section">
+                    <h3>快照管理</h3>
+                    <input type="text" id="snapshotName" placeholder="快照名称">
+                    <button id="saveSnapshotBtn" class="btn btn-success">保存快照</button>
+                    <div id="snapshotList" class="snapshot-list"></div>
+                </div>
+
+                <div class="export-section">
+                    <h3>数据导出</h3>
+                    <div class="export-group">
+                        <p style="color: #aaa; margin-bottom: 10px;">畴结构导出</p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                            <button class="btn btn-export" data-type="domain" data-format="json">JSON</button>
+                            <button class="btn btn-export" data-type="domain" data-format="csv">CSV</button>
+                            <button class="btn btn-export" data-type="domain" data-format="svg">SVG</button>
+                            <button class="btn btn-export" data-type="domain" data-format="bin">二进制</button>
+                            <button class="btn btn-export" data-type="domain" data-format="bin.gz">压缩</button>
+                        </div>
+                    </div>
+                    <div class="export-group" style="margin-top: 15px;">
+                        <p style="color: #aaa; margin-bottom: 10px;">磁滞回线导出</p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                            <button class="btn btn-export" data-type="hysteresis" data-format="json">JSON</button>
+                            <button class="btn btn-export" data-type="hysteresis" data-format="csv">CSV</button>
+                            <button class="btn btn-export" data-type="hysteresis" data-format="svg">SVG</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="visualization-panel">
+                <div class="canvas-container">
+                    <h2>磁畴结构</h2>
+                    <canvas id="domainCanvas" width="400" height="400"></canvas>
+                    <div class="legend">
+                        <span class="spin-up">■</span> 自旋向上
+                        <span class="spin-down">■</span> 自旋向下
+                    </div>
+                </div>
+
+                <div class="hysteresis-container">
+                    <h2>磁滞回线</h2>
+                    <canvas id="hysteresisCanvas" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "magnetic-domain-simulator",
+  "version": "1.0.0",
+  "description": "磁性材料畴结构模拟全栈应用",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^4.22.2",
+    "sqlite3": "^5.1.7"
+  },
+  "keywords": [
+    "magnetic",
+    "domain",
+    "simulation",
+    "ising"
+  ],
+  "author": "",
+  "license": "MIT"
+}

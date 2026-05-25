@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>磁性材料畴结构模拟 - 测试套件</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #00d4ff;
+            margin-bottom: 30px;
+        }
+        .control-panel {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: white;
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d, #495057);
+            color: white;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .progress-container {
+            margin: 20px 0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        #console-output {
+            background: #000;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .test-canvas {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        .visualization-panel {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        canvas {
+            border: 2px solid rgba(0,212,255,0.3);
+            border-radius: 10px;
+            background: #000;
+        }
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-running { background: #ffc107; animation: blink 1s infinite; }
+        .status-done { background: #28a745; }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 磁性材料畴结构模拟 - 综合测试套件</h1>
+        
+        <div class="control-panel">
+            <p style="margin-bottom: 15px;">
+                <span class="status-dot status-done"></span>
+                就绪 - 点击按钮开始自动化测试
+            </p>
+            <button class="btn btn-primary" onclick="startTests()">▶️ 运行全部测试</button>
+            <button class="btn btn-secondary" onclick="clearConsole()">🗑️ 清空控制台</button>
+        </div>
+
+        <div class="test-canvas">
+            <div class="visualization-panel">
+                <h3 style="color: #7b2ff7; margin-bottom: 15px;">🔍 当前磁畴结构</h3>
+                <canvas id="testDomainCanvas" width="300" height="300"></canvas>
+            </div>
+            <div class="visualization-panel">
+                <h3 style="color: #7b2ff7; margin-bottom: 15px;">📈 磁滞回线</h3>
+                <canvas id="testHysteresisCanvas" width="300" height="200"></canvas>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p style="text-align: center; margin-top: 10px;" id="progressText">进度: 0%</p>
+        </div>
+
+        <div id="console-output">
+欢迎使用磁性材料畴结构模拟测试系统！
+点击"运行全部测试"开始...
+        </div>
+
+        <div id="report-container"></div>
+    </div>
+
+    <script src="test-framework.js"></script>
+    <script>
+        let tester;
+        let testRenderer;
+
+        function log(message) {
+            const output = document.getElementById('console-output');
+            output.textContent += '\n' + message;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function updateProgress(percent, text) {
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('progressText').textContent = text || `进度: ${percent}%`;
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').textContent = '控制台已清空...\n';
+        }
+
+        function renderTestVisualization() {
+            if (!tester || !tester.model) return;
+            
+            const domainCanvas = document.getElementById('testDomainCanvas');
+            const ctx = domainCanvas.getContext('2d');
+            const size = tester.model.size;
+            const cellSize = domainCanvas.width / size;
+            
+            const imageData = ctx.createImageData(domainCanvas.width, domainCanvas.height);
+            const data = imageData.data;
+            
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    const spin = tester.model.getSpin(i, j);
+                    const r = spin === 1 ? 255 : 68;
+                    const g = spin === 1 ? 68 : 68;
+                    const b = spin === 1 ? 68 : 255;
+                    
+                    const xStart = Math.floor(j * cellSize);
+                    const xEnd = Math.floor((j + 1) * cellSize);
+                    const yStart = Math.floor(i * cellSize);
+                    const yEnd = Math.floor((i + 1) * cellSize);
+                    
+                    for (let y = yStart; y < yEnd && y < domainCanvas.height; y++) {
+                        for (let x = xStart; x < xEnd && x < domainCanvas.width; x++) {
+                            const idx = (y * domainCanvas.width + x) * 4;
+                            data[idx] = r;
+                            data[idx + 1] = g;
+                            data[idx + 2] = b;
+                            data[idx + 3] = 255;
+                        }
+                    }
+                }
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        async function startTests() {
+            document.querySelector('.status-dot').className = 'status-dot status-running';
+            
+            tester = new MagneticDomainTester();
+            
+            log('\n' + '═'.repeat(60));
+            log('开始运行综合测试...');
+            log('═'.repeat(60));
+            
+            updateProgress(0, '初始化测试环境...');
+            await new Promise(r => setTimeout(r, 500));
+            renderTestVisualization();
+
+            updateProgress(10, '测试1: 磁场对齐测试...');
+            await tester.test1_MagneticFieldAlignment();
+            renderTestVisualization();
+            await new Promise(r => setTimeout(r, 300));
+
+            updateProgress(35, '测试2: 居里点相变测试...');
+            await tester.test2_CuriePointTransition();
+            renderTestVisualization();
+            await new Promise(r => setTimeout(r, 300));
+
+            updateProgress(60, '测试3: 磁滞回线形状测试...');
+            await tester.test3_HysteresisLoopShape();
+            renderTestVisualization();
+            await new Promise(r => setTimeout(r, 300));
+
+            updateProgress(85, '测试4: 快照分辨率测试...');
+            await tester.test4_SnapshotResolution();
+            renderTestVisualization();
+            await new Promise(r => setTimeout(r, 300));
+
+            updateProgress(100, '测试完成！');
+            
+            document.querySelector('.status-dot').className = 'status-dot status-done';
+            
+            log('\n' + '═'.repeat(60));
+            log('✅ 所有测试执行完毕！');
+            log(`通过: ${tester.passedTests}/${tester.testResults.length}`);
+            log(`通过率: ${((tester.passedTests/tester.testResults.length)*100).toFixed(1)}%`);
+            log('═'.repeat(60));
+
+            document.getElementById('report-container').innerHTML = tester.generateReportHTML();
+        }
+
+        window.onload = function() {
+            log('✅ 测试框架已加载！');
+            log('📐 伊辛模型: 100×100 网格');
+            log('🌡️  居里温度: ~2.27');
+            log('🔬 测试项目: 4项');
+            log('');
+        };
+    </script>
+</body>
+</html>
